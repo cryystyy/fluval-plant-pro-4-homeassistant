@@ -8,7 +8,7 @@
 substitutions:
   name: aquarium-fluval
   friendly_name: Aquarium Fluval
-  fluval_mac: "DF:AE:C3:F0:73:1D"   # <-- CHANGE to your light's BLE MAC
+  fluval_mac: "AA:BB:CC:DD:EE:FF"   # <-- CHANGE to your light's BLE MAC (advertises as PlantPro_XXXXXX)
 
 esphome:
   name: ${name}
@@ -375,7 +375,7 @@ text_sensor:
   - platform: template
     name: "Paired Light"
     icon: mdi:bluetooth-connect
-    lambda: 'return {"PlantPro_F0731D [DF:AE:C3:F0:73:1D]"};'
+    lambda: 'return {"Fluval Plant Pro 4.0 [${fluval_mac}]"};'
     update_interval: never
   # Decode status notifications from the light (0xD2 + CBOR) to reflect real state
   - platform: ble_client

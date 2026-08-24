@@ -1,68 +1,142 @@
-# Fluval Plant Pro 4.0 → Home Assistant (ESPHome)
+<p align="center">
+  <img src="images/hero.png" alt="Fluval Plant Pro 4.0 → Home Assistant" width="100%">
+</p>
+
+<p align="center">
+  <img alt="Platform" src="https://img.shields.io/badge/platform-ESP32-0e4d6e">
+  <img alt="Built with ESPHome" src="https://img.shields.io/badge/built%20with-ESPHome-000000?logo=esphome">
+  <img alt="Home Assistant" src="https://img.shields.io/badge/Home%20Assistant-native%20API-41BDF5?logo=homeassistant&logoColor=white">
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-22c3c9">
+</p>
+
+# Fluval Plant Pro 4.0 → Home Assistant
 
 Control a **Fluval Plant Pro 4.0** (a.k.a. Plant 4.0 / FluvalConnect) aquarium light from
-**Home Assistant** over Bluetooth, using a cheap ESP32 as a BLE bridge — no cloud, no phone
-app, no hub.
+**Home Assistant** over Bluetooth, using a cheap ESP32 as a bridge — **no cloud, no phone
+app, no hub.**
 
-The Plant Pro 4.0 uses a **new, undocumented BLE protocol** (CBOR over a serial-port-style
-service) that is completely different from the Plant 3.0 that existing community projects
-support. This repo reverse-engineers it from the FluvalConnect app and turns it into a
-plug-and-play ESPHome config. **Full protocol writeup: [docs/PROTOCOL.md](docs/PROTOCOL.md).**
+The Plant Pro 4.0 speaks a **new, undocumented Bluetooth protocol** (CBOR over a serial-port
+service) that is completely different from the older Plant 3.0 that existing community
+projects support. This project reverse-engineers that protocol from the FluvalConnect app
+and turns it into a plug-and-play ESPHome configuration. The full protocol is written up in
+**[docs/PROTOCOL.md](docs/PROTOCOL.md)** — as far as we know, the first public documentation of it.
 
-## Features
+## ✨ Features
 
-- ✅ On / off
-- ✅ Mode switch: Manual / Auto / Pro
-- ✅ All 5 colour channels (Red, Blue, Cool White, Warm White, Amber), 0–100%
-- ✅ **Auto schedule editing** — sunrise/sunset times + ramps, sleep time, and per-channel
-  day + night levels, pre-loaded from the light and applied with one button
-- ✅ **Pro schedule editing** — the full multi-point schedule as an editable text line
+- **On / off** and **mode switching** — Manual / Auto / Pro
+- **All 5 colour channels** (Red, Blue, Cool White, Warm White, Amber), 0–100 %
+- **Auto schedule editing** — sunrise & sunset times + ramp durations, a sleep/off time,
+  and per-channel **day** and **night** levels — pre-loaded from the light, saved with one button
+- **Pro schedule editing** — the full multi-point schedule as an editable text line
   (`HH:MM r,b,cw,ww,a; …`), read from and written back to the light
-- ✅ Live two-way state — Home Assistant reflects changes made from the light or the app
-- ✅ 100% local, exposed as native Home Assistant entities
+- **Live two-way state** — Home Assistant always mirrors the light, even when you change it
+  from the physical unit or the app
+- **100 % local** — everything is exposed as native Home Assistant entities
 
-Every mode is fully editable from Home Assistant; the complete protocol (all commands +
-the Auto/Pro schedule byte layouts) is documented in [docs/PROTOCOL.md](docs/PROTOCOL.md).
+## 🧠 How it works
 
-## Hardware
+<p align="center"><img src="images/architecture.png" alt="Architecture" width="92%"></p>
 
-- Any ESP32 with BLE + WiFi. Developed on a **Seeed XIAO ESP32-S3**.
-- Place it within Bluetooth range of the light (≈ 3–5 m).
+An ESP32 connects to the light over Bluetooth LE (vendor service `FFF0`), translates Home
+Assistant commands into the light's CBOR protocol, and relays everything to Home Assistant
+over Wi-Fi using the native ESPHome API.
 
-## Install
+<p align="center"><img src="images/protocol.png" alt="Protocol" width="92%"></p>
 
-1. Install the [ESPHome](https://esphome.io/) add-on / CLI.
-2. Copy [`esphome/fluval-plant-pro-4.yaml`](esphome/fluval-plant-pro-4.yaml) into your ESPHome config.
-3. Find your light's BLE MAC (it advertises as `PlantPro_XXXXXX` — use nRF Connect, or the
-   FluvalConnect pairing screen) and set it in the `fluval_mac:` substitution.
-4. Add to your `secrets.yaml`:
-   ```yaml
-   wifi_ssid: "YourWiFi"
-   wifi_password: "YourPassword"
-   fluval_api_key: "<run: openssl rand -base64 32>"
-   ```
-5. Flash once over USB, then it updates over-the-air. It auto-connects to the light and
-   appears in Home Assistant.
+---
 
-> Tip: force-close the FluvalConnect app / turn off the phone's Bluetooth when first
-> connecting — the light only accepts one Bluetooth connection at a time.
+## 🛠️ Setup — step by step
 
-## How it works
+### 1. What you need
 
-The ESP32 speaks the light's `FFF0` "BLE SPP" service: commands are a `0xD1` byte followed
-by a small CBOR map (e.g. power on = `D1 A1 02 F5`), and the light reports state back as
-`0xD2` + CBOR on the notify characteristic. The ESP32 parses those notifications so Home
-Assistant always shows the true state. See [docs/PROTOCOL.md](docs/PROTOCOL.md).
+| Thing | Notes |
+|-------|-------|
+| An **ESP32** board with BLE + Wi-Fi | Developed on a **Seeed XIAO ESP32-S3**; any ESP32 works (adjust the `esp32:` board key). |
+| A **USB cable** | To flash the board the first time. |
+| **Home Assistant** | With the **ESPHome** add-on/integration installed. |
+| Your light's **Bluetooth MAC** | See step 3. |
 
-## Contributing
+Place the ESP32 within Bluetooth range of the light (≈ 3–5 m) once it's set up.
 
-Manual, mode, and full Auto/Pro schedule editing are implemented and verified against a
-real light. Nice next steps: decoding the remaining status keys (14–22: weather/effects),
-and captures from other Fluval models (Marine, Nano, etc.) — they likely share this
-protocol with different channel counts.
+### 2. Get the config
 
-## Credits & license
+Download / clone this repo and copy [`esphome/fluval-plant-pro-4.yaml`](esphome/fluval-plant-pro-4.yaml)
+into your ESPHome configuration folder (in the ESPHome dashboard: **＋ New device → Skip →**
+edit the YAML, or drop the file in `/config/esphome/`).
+
+### 3. Find your light's Bluetooth MAC
+
+The light advertises as **`PlantPro_XXXXXX`**. Get its MAC address with either:
+
+- the free **nRF Connect** app (scan → find `PlantPro_…` → copy the address), or
+- the **FluvalConnect** app's pairing screen.
+
+> ⚠️ The light only allows **one** Bluetooth connection at a time. Close FluvalConnect / turn
+> off your phone's Bluetooth while the ESP32 is connecting, or it won't see the light.
+
+### 4. Fill in your details
+
+At the top of the YAML, set your light's MAC:
+
+```yaml
+substitutions:
+  name: aquarium-fluval
+  friendly_name: Aquarium Fluval
+  fluval_mac: "AA:BB:CC:DD:EE:FF"   # <-- your light's BLE MAC
+```
+
+Create a `secrets.yaml` next to it (see [`esphome/secrets.yaml.example`](esphome/secrets.yaml.example)):
+
+```yaml
+wifi_ssid: "YourWiFi"
+wifi_password: "YourPassword"
+fluval_api_key: "REPLACE"   # generate with:  openssl rand -base64 32
+```
+
+### 5. Flash it
+
+- In the **ESPHome dashboard**: **Install → Plug into this computer** the first time.
+- Or use **[web.esphome.io](https://web.esphome.io)** in Chrome/Edge to flash over USB.
+
+After the first flash, all future updates are **over-the-air** — no cable needed.
+
+### 6. Add to Home Assistant
+
+ESPHome devices are auto-discovered. Go to **Settings → Devices & Services**, and **Add** the
+newly-found `aquarium-fluval` device (it'll ask for the encryption key you set — that's
+`fluval_api_key`). You'll get ~20 entities: the light switch, 5 channel sliders, the three
+mode buttons, and the full Auto/Pro editor.
+
+### 7. Use it
+
+- **Manual mode:** flip **Light** on and drag the 5 colour sliders.
+- **Auto mode:** the light runs a sunrise → day → sunset → night → sleep cycle. Edit the
+  **Auto** entities (times, ramps, day/night levels), then press **Apply Auto Schedule**.
+- **Pro mode:** edit the **Pro Schedule** text — `HH:MM r,b,cw,ww,a;` per point (levels
+  0–100) — then press **Apply Pro Schedule**.
+
+> The editors are pre-filled with the schedules already stored on your light, so pressing
+> **Apply** without changing anything is a safe no-op.
+
+*(Want a ready-made dashboard? A tile layout for all of the above drops straight onto a
+Home Assistant Sections view — see the entity names in the YAML.)*
+
+---
+
+## 🎨 Channel order
+
+On a Plant Pro 4.0 the default channel order is **1 Red · 2 Blue · 3 Cool White · 4 Warm
+White · 5 Amber**. Verify on your unit and rename the `Channel N` entities to suit.
+
+## 🤝 Contributing
+
+Manual, mode, and full Auto/Pro schedule editing are implemented and verified against a real
+light. Good next steps: decoding the remaining status keys (14–22: weather / effects), and
+captures from other Fluval models (Marine, Nano, etc.) — they likely share this protocol with
+different channel counts. Issues and PRs welcome.
+
+## 📜 Credits & license
 
 Protocol reverse-engineered from the FluvalConnect Android app for personal
-interoperability. Not affiliated with or endorsed by Rolf C. Hagen / Fluval. "Fluval" is a
-trademark of its owner. Licensed under the [MIT License](LICENSE).
+interoperability. Not affiliated with or endorsed by Rolf C. Hagen / Fluval; "Fluval" is a
+trademark of its owner. Released under the [MIT License](LICENSE).
