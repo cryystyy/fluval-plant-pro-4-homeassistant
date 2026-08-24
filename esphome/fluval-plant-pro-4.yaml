@@ -120,6 +120,7 @@ button:
           service_uuid: 'FFF0'
           characteristic_uuid: 'FFF2'
           value: [0xD1, 0xA1, 0x01, 0x00]
+      - lambda: 'id(fluval_mode).publish_state("Manual");'
   - platform: template
     name: "Mode Auto"
     icon: mdi:clock-outline
@@ -129,6 +130,7 @@ button:
           service_uuid: 'FFF0'
           characteristic_uuid: 'FFF2'
           value: [0xD1, 0xA1, 0x01, 0x01]
+      - lambda: 'id(fluval_mode).publish_state("Auto");'
   - platform: template
     name: "Mode Pro"
     icon: mdi:cog
@@ -138,6 +140,7 @@ button:
           service_uuid: 'FFF0'
           characteristic_uuid: 'FFF2'
           value: [0xD1, 0xA1, 0x01, 0x02]
+      - lambda: 'id(fluval_mode).publish_state("Pro");'
 
   # ---- Apply the Auto schedule currently shown in the Auto* entities ----
   - platform: template
@@ -377,6 +380,12 @@ text_sensor:
     icon: mdi:bluetooth-connect
     lambda: 'return {"Fluval Plant Pro 4.0 [${fluval_mac}]"};'
     update_interval: never
+  # Current mode reported by the light (Manual / Auto / Pro), decoded from status key 1
+  - platform: template
+    name: "Mode"
+    id: fluval_mode
+    icon: mdi:tune-variant
+    update_interval: never
   # Decode status notifications from the light (0xD2 + CBOR) to reflect real state
   - platform: ble_client
     ble_client_id: fluval_client
@@ -447,7 +456,8 @@ text_sensor:
                 p += len;
               } else { p += 1; }
               if (val < 0) continue;
-              if (key == 2) id(fluval_power).publish_state(val != 0);
+              if (key == 1) id(fluval_mode).publish_state(val == 0 ? "Manual" : val == 1 ? "Auto" : val == 2 ? "Pro" : "Unknown");
+              else if (key == 2) id(fluval_power).publish_state(val != 0);
               else if (key == 3) id(fluval_ch1).publish_state(val);
               else if (key == 4) id(fluval_ch2).publish_state(val);
               else if (key == 5) id(fluval_ch3).publish_state(val);
