@@ -93,23 +93,49 @@ d2 b0 00 0e 01 00 02 f5 03 18 64 04 18 64 05 18 64 06 18 64 07 18 64
 A robust parser must CBOR-skip byte-string values (major type 2, `0x40`+len) to stay
 aligned; keys 3–7 always appear early as small ints.
 
-## Auto & Pro schedule fields (partially mapped — contributions welcome)
+## Auto mode schedule — fully decoded ✅
 
-These are the larger keys, sent as CBOR byte-strings. Mapped from the app's
-`createLightAutoExportValue` / `createWifiLightProValue`:
+Auto mode is a sunrise/sunset simulator. Written as `D1` + CBOR map with **byte-string**
+values (`0x43` = 3-byte string, `0x42` = 2-byte, `0x45` = 5-byte):
 
-**Auto mode** (`{8:dayTime, 9:nightTime, 10:off, 11:dayLevels, 12:nightLevels}`):
-- key 8 dayTime, 9 nightTime, 10 off-time — time triples (bytes seen: `hh mm ??`)
-- key 11 dayLevels, 12 nightLevels — per-channel target levels for day / night
+```
+D1 A5
+  08 43 <sunrise_h> <sunrise_m> <sunrise_ramp_min>   # ramp UP to day levels
+  09 43 <sunset_h>  <sunset_m>  <sunset_ramp_min>    # sunset_time = when ramp DOWN ends
+  0A 42 <sleep_h>   <sleep_m>                        # or  FF FF  = no sleep-off
+  0B 45 <d1> <d2> <d3> <d4> <d5>                     # day levels, 5 channels, 0-100
+  0C 45 <n1> <n2> <n3> <n4> <n5>                     # night levels, 5 channels, 0-100
+```
 
-**Pro mode** (`{120:count, 121:colorTime[], 122:colorProgress[]}`):
-- key 120 number of time-points
-- key 121 array of time-points
-- key 122 array of per-time-point per-channel levels
+- **Sunrise:** at `sunrise_time`, channels ramp up over `sunrise_ramp` minutes to the day levels.
+- **Sunset:** channels ramp down to the night levels, finishing at `sunset_time`, over `sunset_ramp` minutes.
+- **Sleep:** at `sleep_time` the light turns fully off; `FF FF` disables it (stays at night levels).
+- Times are `hour, minute`; ramps and levels are single bytes.
 
-Exact time/level byte encodings for Auto/Pro are not fully decoded yet — the manual +
-mode-switch control above is complete and verified. Editing Auto/Pro schedules is the
-open item; the field keys above are the starting point.
+The app builds these in `LightKxtKt.createLightAutoExportValue` (MESH branch): dayTime =
+`{morningStart/60, morningStart%60, morningEnd-morningStart}`, etc.
+
+## Pro mode schedule — fully decoded ✅
+
+Pro mode is an arbitrary list of time-points, each with its own 5-channel levels. Written
+as `D1` + CBOR `{13: <blob>}` where the blob is:
+
+```
+[N]  then N points of 7 bytes each:  [hour] [minute] [c1] [c2] [c3] [c4] [c5]
+```
+
+Total blob length = `7*N + 1`. Encoded as a CBOR byte-string (`0x58 <len>` for len ≥ 24).
+Example frame for 8 points: `D1 A1 0D 58 39 08 <point0..7>`. Levels 0–100.
+
+(The app has a separate WiFi/TCP Pro encoding under keys 120/121/122; the BLE light uses
+the single key-13 blob above via `createLightTimeValue(true, 13, blob)`.)
+
+## Status keys 0, 14–22
+
+The `D0 FF` full dump also contains keys `0` (a param count), and `14`–`22` (`0x0E`–`0x16`)
+carrying weather/effect and misc settings as short byte-strings. Not needed for core
+control; left as an exercise. Everything in this repo's ESPHome config
+(`esphome/fluval-plant-pro-4.yaml`) is driven by the fully-decoded keys 1–13 above.
 
 ## Notes for implementers
 

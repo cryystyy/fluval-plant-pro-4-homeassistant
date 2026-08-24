@@ -14,10 +14,15 @@ plug-and-play ESPHome config. **Full protocol writeup: [docs/PROTOCOL.md](docs/P
 - ✅ On / off
 - ✅ Mode switch: Manual / Auto / Pro
 - ✅ All 5 colour channels (Red, Blue, Cool White, Warm White, Amber), 0–100%
+- ✅ **Auto schedule editing** — sunrise/sunset times + ramps, sleep time, and per-channel
+  day + night levels, pre-loaded from the light and applied with one button
+- ✅ **Pro schedule editing** — the full multi-point schedule as an editable text line
+  (`HH:MM r,b,cw,ww,a; …`), read from and written back to the light
 - ✅ Live two-way state — Home Assistant reflects changes made from the light or the app
 - ✅ 100% local, exposed as native Home Assistant entities
-- 🚧 Editing Auto / Pro *schedules* — protocol fields identified, not yet implemented
-  (see [docs/PROTOCOL.md](docs/PROTOCOL.md); PRs welcome)
+
+Every mode is fully editable from Home Assistant; the complete protocol (all commands +
+the Auto/Pro schedule byte layouts) is documented in [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
 ## Hardware
 
@@ -51,10 +56,10 @@ Assistant always shows the true state. See [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
 ## Contributing
 
-The manual controls are complete and verified. The open frontier is **Auto/Pro schedule
-editing** — the CBOR field keys are documented in [docs/PROTOCOL.md](docs/PROTOCOL.md), they
-just need their time/level byte encodings finished and exposed as entities. Captures from
-other Fluval models (Marine, Nano, etc.) are also welcome — they likely share this protocol.
+Manual, mode, and full Auto/Pro schedule editing are implemented and verified against a
+real light. Nice next steps: decoding the remaining status keys (14–22: weather/effects),
+and captures from other Fluval models (Marine, Nano, etc.) — they likely share this
+protocol with different channel counts.
 
 ## Credits & license
 
