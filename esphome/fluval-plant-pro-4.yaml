@@ -82,6 +82,8 @@ interval:
 #   Power:   {2: bool}        -> D1 A1 02 F5(on)/F4(off)
 #   Mode:    {1: 0|1|2}       -> 0 Manual, 1 Auto, 2 Pro
 #   Channel: {key: val, 14:0} -> key 3..7 = channels 1..5, val 0..100
+#   Effect:  {14: 0..4}       -> None, Thunderstorm, Lightning,
+#                                Sun and lightning, Colour cycle
 # Notifications arrive on FFF1 as [0xD2] + same CBOR.
 
 switch:
@@ -109,6 +111,35 @@ switch:
     optimistic: true
     entity_category: config
     icon: mdi:power-sleep
+
+select:
+  # Plant Pro / mesh controllers expose four native FluvalConnect effects.
+  # Selecting None writes effect ID 0, the same manual/static marker the app
+  # includes with colour-channel writes.
+  - platform: template
+    name: "Effect"
+    id: fluval_effect
+    icon: mdi:weather-lightning
+    optimistic: true
+    options:
+      - "None"
+      - "Thunderstorm"
+      - "Lightning"
+      - "Sun and lightning"
+      - "Colour cycle"
+    initial_option: "None"
+    set_action:
+      - ble_client.ble_write:
+          id: fluval_client
+          service_uuid: 'FFF0'
+          characteristic_uuid: 'FFF2'
+          value: !lambda |-
+            uint8_t effect_id = 0;
+            if (x == "Thunderstorm") effect_id = 1;
+            else if (x == "Lightning") effect_id = 2;
+            else if (x == "Sun and lightning") effect_id = 3;
+            else if (x == "Colour cycle") effect_id = 4;
+            return {0xD1, 0xA1, 0x0E, effect_id};
 
 button:
   - platform: template
@@ -463,6 +494,14 @@ text_sensor:
               else if (key == 5) id(fluval_ch3).publish_state(val);
               else if (key == 6) id(fluval_ch4).publish_state(val);
               else if (key == 7) id(fluval_ch5).publish_state(val);
+              else if (key == 14) {
+                id(fluval_effect).publish_state(
+                  val == 1 ? "Thunderstorm" :
+                  val == 2 ? "Lightning" :
+                  val == 3 ? "Sun and lightning" :
+                  val == 4 ? "Colour cycle" : "None"
+                );
+              }
             }
           }
 
