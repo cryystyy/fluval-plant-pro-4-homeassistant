@@ -55,11 +55,28 @@ Booleans: `0xF5` = true, `0xF4` = false.
 | Mode → Pro          | `{1: 2}`            | `D1 A1 01 02`                |
 | Set one channel     | `{key: val, 14: 0}` | `D1 A2 0<key> <val> 0E 00`   |
 | Set all channels    | `{3:c1,4:c2,5:c3,6:c4,7:c5,14:0}` | `D1 A6 03 c1 04 c2 05 c3 06 c4 07 c5 0E 00` |
+| Native effect       | `{14: effect_id}`    | `D1 A1 0E 00..04`            |
 | Read all parameters | (special)           | `D0 FF`                      |
 
 **Channel keys:** `3,4,5,6,7` = channels 1..5. On a Plant Pro 4.0 the default order is
 `1 Red, 2 Blue, 3 Cool White, 4 Warm White, 5 Amber` (verify on your unit).
 Key `14` (`0x0E`) with value `0` accompanies channel writes (a commit/flag field).
+
+### Native effects
+
+FluvalConnect exposes four effects for Plant Pro / mesh controllers through key `14`:
+
+| ID | Effect |
+|----|--------|
+| `0` | None / static channel control |
+| `1` | Thunderstorm |
+| `2` | Lightning |
+| `3` | Sun and lightning |
+| `4` | Colour cycle |
+
+For example, Lightning is `D1 A1 0E 02`. The light reports the active effect
+with the same key in `D2` status frames. Writing static channel values with
+`14: 0`, or selecting **None**, leaves the active effect.
 
 Channel brightness only takes visible effect in **Manual** mode; send `D1 A1 01 00`
 first if the light is in Auto/Pro.
@@ -77,7 +94,9 @@ Header `0xD2` then a CBOR map. Small-int/bool keys of interest:
 | 1   | mode (0 Manual/1 Auto/2 Pro)  |
 | 2   | power (bool)                  |
 | 3–7 | channel 1–5 level (0–100)     |
-| 8–22| Auto/Pro schedule fields (byte-strings — see below) |
+| 8–13| Auto/Pro schedule fields (byte-strings — see below) |
+| 14  | native effect (0 None/static, 1–4 as listed above) |
+| 15–22| scheduled-effect and miscellaneous fields (byte-strings) |
 
 A real full dump (`D0 FF` response), map of 16 pairs, light on, all channels 100%,
 Manual mode:
@@ -130,12 +149,12 @@ Example frame for 8 points: `D1 A1 0D 58 39 08 <point0..7>`. Levels 0–100.
 (The app has a separate WiFi/TCP Pro encoding under keys 120/121/122; the BLE light uses
 the single key-13 blob above via `createLightTimeValue(true, 13, blob)`.)
 
-## Status keys 0, 14–22
+## Status keys 0, 15–22
 
-The `D0 FF` full dump also contains keys `0` (a param count), and `14`–`22` (`0x0E`–`0x16`)
-carrying weather/effect and misc settings as short byte-strings. Not needed for core
-control; left as an exercise. Everything in this repo's ESPHome config
-(`esphome/fluval-plant-pro-4.yaml`) is driven by the fully-decoded keys 1–13 above.
+The `D0 FF` full dump also contains key `0` (a param count) and keys `15`–`22`
+(`0x0F`–`0x16`) carrying scheduled-effect and miscellaneous settings as short
+byte-strings. Key `14` is now decoded above. The remaining fields are not needed
+for immediate effect control and still require hardware validation.
 
 ## Notes for implementers
 

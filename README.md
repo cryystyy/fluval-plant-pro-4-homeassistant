@@ -25,6 +25,7 @@ and turns it into a plug-and-play ESPHome configuration. The full protocol is wr
 
 - **On / off** and **mode switching** — Manual / Auto / Pro
 - **All 5 colour channels** (Red, Blue, Cool White, Warm White, Amber), 0–100 %
+- **Native weather effects** — Thunderstorm, Lightning, Sun and lightning, and Colour cycle
 - **Auto schedule editing** — sunrise & sunset times + ramp durations, a sleep/off time,
   and per-channel **day** and **night** levels — pre-loaded from the light, saved with one button
 - **Pro schedule editing** — the full multi-point schedule as an editable text line
@@ -110,6 +111,7 @@ mode buttons, and the full Auto/Pro editor.
 ### 7. Use it
 
 - **Manual mode:** flip **Light** on and drag the 5 colour sliders.
+- **Effects:** choose one of the four fixture-native scenes from **Effect**; choose **None** to return to static channel control.
 - **Auto mode:** the light runs a sunrise → day → sunset → night → sleep cycle. Edit the
   **Auto** entities (times, ramps, day/night levels), then press **Apply Auto Schedule**.
 - **Pro mode:** edit the **Pro Schedule** text — `HH:MM r,b,cw,ww,a;` per point (levels
@@ -130,8 +132,10 @@ White · 5 Amber**. Verify on your unit and rename the `Channel N` entities to s
 
 ## 🤝 Contributing
 
-Manual, mode, and full Auto/Pro schedule editing are implemented and verified against a real
-light. Good next steps: decoding the remaining status keys (14–22: weather / effects), and
+Manual, mode, full Auto/Pro schedule editing, and the APK-defined native effect selector are
+implemented. Core control and schedules were verified against a real light; effect commands
+still benefit from additional fixture testing. Good next steps: decoding the remaining
+scheduled-effect and miscellaneous status keys (15–22), and
 captures from other Fluval models (Marine, Nano, etc.) — they likely share this protocol with
 different channel counts. Issues and PRs welcome.
 
